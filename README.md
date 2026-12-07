@@ -20,11 +20,19 @@ O servidor combina consultas dinâmicas às APIs públicas agregadas do IBGE/SID
 Clone este repositório no seu computador e instale as dependências:
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/fabioff30/mcp-ibge-natal.git
 cd mcp-ibge-natal
 npm install
 npm run build
 ```
+
+Para conferir se está tudo funcionando (testa as 16 ferramentas; a parte que consulta a API do IBGE é pulada se você estiver sem internet):
+
+```bash
+npm run verify
+```
+
+Nos passos abaixo, troque `/caminho/para/mcp-ibge-natal` pelo caminho completo da pasta onde você clonou o projeto (rode `pwd` dentro dela para descobrir).
 
 ### 2. Adicionar ao Claude Desktop
 
@@ -38,7 +46,7 @@ Adicione a seguinte configuração no objeto `"mcpServers"`:
   "mcpServers": {
     "mcp-ibge-natal": {
       "command": "node",
-      "args": ["/Users/fabiofariasfigueiroa/Desktop/mcp-ibge-natal/build/index.js"]
+      "args": ["/caminho/para/mcp-ibge-natal/build/index.js"]
     }
   }
 }
@@ -51,7 +59,7 @@ Adicione a seguinte configuração no objeto `"mcpServers"`:
 3. Configure os seguintes valores:
    - **Name**: `mcp-ibge-natal`
    - **Type**: `stdio`
-   - **Command**: `node "/Users/fabiofariasfigueiroa/Desktop/mcp-ibge-natal/build/index.js"`
+   - **Command**: `node "/caminho/para/mcp-ibge-natal/build/index.js"`
 4. Clique em **Save**.
 
 ---
@@ -79,9 +87,9 @@ Como os dados são provenientes do **Censo 2022** (estáticos), não é necessá
 | --- | --- | --- |
 | `get_total_population` | População total residente de Natal (Censo 2022). | Nenhum |
 | `get_population_by_age_group` | Pirâmide/faixa etária com proporção (%) por faixa. | Nenhum |
-| `get_population_history` | Série histórica das estimativas populacionais. | Nenhum |
-| `get_gdp_pib` | PIB a preços correntes de Natal (2022). | Nenhum |
-| `compare_gdp_neighbors` | Comparativo de PIB: Natal vs. Parnamirim, São Gonçalo do Amarante e Mossoró. | Nenhum |
+| `get_population_history` | Série histórica das estimativas populacionais, com a base de cada estimativa (Censo 2010 ou 2022). | Nenhum |
+| `get_gdp_pib` | PIB a preços correntes de Natal, no ano mais recente divulgado pelo IBGE. | Nenhum |
+| `compare_gdp_neighbors` | Comparativo de PIB: Natal vs. Parnamirim, São Gonçalo do Amarante e Mossoró (ano mais recente). | Nenhum |
 | `get_average_income` | Renda nominal média e mediana mensal dos trabalhadores (Censo 2022). | Nenhum |
 | `get_households_count` | Total de domicílios particulares permanentes ocupados. | Nenhum |
 | `get_density_area` | Área territorial (km²) e densidade demográfica (hab/km²). | Nenhum |
@@ -93,6 +101,10 @@ Como os dados são provenientes do **Censo 2022** (estáticos), não é necessá
 | `get_neighborhood_income` | Renda média e mediana mensal do responsável pelo domicílio em um bairro, com ranking (Censo 2022). | `query` (nome ou código) |
 | `rank_neighborhoods_by_income` | Ranqueia os bairros pela renda média do responsável (maiores ou menores). | `order` (`top`/`bottom`), `limit` |
 | `compare_neighborhoods` | Tabelas comparativas lado a lado entre bairros (demografia, saneamento e renda). | `bairros` (array, mín. 2) |
+
+**Busca de bairros:** o nome pode vir com ou sem acento e em qualquer caixa (`petropolis` encontra Petrópolis). Um nome parcial só é aceito quando identifica um único bairro: `lagoa` devolve um aviso listando Lagoa Azul, Lagoa Nova e Lagoa Seca, em vez de escolher um deles. Também é possível usar o código de 10 dígitos do IBGE (ex: `2408102034` para Pajuçara).
+
+**Dados ausentes:** quando a API do IBGE não devolve um valor, a ferramenta responde com erro. Ela nunca substitui o dado ausente por zero.
 
 ---
 
@@ -122,10 +134,11 @@ Depois de configurar o servidor MCP, você pode conversar com o assistente e faz
 ├── scripts/
 │   ├── extract_natal_bairros.py           # Extração de população/domicílios/esgoto por bairro
 │   ├── extract_natal_renda.py             # Extração da renda do responsável por bairro
-│   └── verify.js                          # Script de verificação da integração MCP
+│   └── verify.js                          # Testes: funções de lib, ferramentas locais e API ao vivo
 ├── src/
-│   └── index.ts                           # Implementação principal do servidor MCP (TypeScript)
-├── build/
+│   ├── index.ts                           # Servidor MCP e definição das ferramentas (TypeScript)
+│   └── lib.ts                             # Leitura dos CSVs, busca de bairros e leitura de valores do IBGE
+├── build/                                 # Gerada por `npm run build` (não versionada)
 │   └── index.js                           # Servidor compilado (JavaScript executável)
 ├── package.json                           # Dependências e scripts do projeto
 ├── tsconfig.json                          # Configuração do compilador TypeScript
